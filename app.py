@@ -32,7 +32,7 @@ client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 # ------------------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
-DOCUMENTATION_PATH = BASE_DIR / "docs" / "podpora.md"
+DOCUMENTATION_PATH = BASE_DIR / "podpora.md"
 
 try:
     documentation = DOCUMENTATION_PATH.read_text(encoding="utf-8")
