@@ -1,14 +1,15 @@
-// Přepínač: zatím bez backendu
+// Přepínač: true = reálný backend na Renderu, false = demo odpověď bez serveru
 const USE_BACKEND = true;
 
-// TADY si každý student nastaví svoje údaje (až bude backend):
-const BACKEND_URL = "https://webs-cg0e.onrender.com";
+// Endpoint /chat na vašem nasazeném serveru na Renderu
+const BACKEND_URL = "https://webs-cg0e.onrender.com/chat";
 const STUDENT_ID = "Pospisil_Vit_4IT";
 
 const form = document.getElementById("question-form");
 const textarea = document.getElementById("question");
 const emailInput = document.getElementById("email");
 const answerDiv = document.getElementById("answer");
+const submitButton = form.querySelector("button");
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -18,12 +19,12 @@ form.addEventListener("submit", async (e) => {
 
   if (!text) {
     answerDiv.textContent = "Nejdřív napiš dotaz.";
+    textarea.focus();
     return;
   }
 
-  // vždy ukážeme "loading"
   answerDiv.textContent = "Zpracovávám dotaz…";
-  form.querySelector("button").disabled = true;
+  submitButton.disabled = true;
 
   try {
     const payload = {
@@ -38,6 +39,7 @@ form.addEventListener("submit", async (e) => {
         `Demo odpověď (bez serveru)\n\n` +
         `Student: ${payload.student}\n` +
         `Dotaz: ${payload.message}`;
+      textarea.value = "";
       return;
     }
 
@@ -48,16 +50,18 @@ form.addEventListener("submit", async (e) => {
       body: JSON.stringify(payload)
     });
 
+    const data = await res.json().catch(() => null);
+
     if (!res.ok) {
-      answerDiv.textContent = "Server vrátil chybu: " + res.status;
+      const serverError = data && data.error ? data.error : `HTTP ${res.status}`;
+      answerDiv.textContent = "Server vrátil chybu: " + serverError;
       return;
     }
 
-    const data = await res.json();
-
-    if (data.reply) {
+    if (data && data.reply) {
       answerDiv.textContent = data.reply;
-    } else if (data.error) {
+      textarea.value = "";
+    } else if (data && data.error) {
       answerDiv.textContent = "Chyba serveru: " + data.error;
     } else {
       answerDiv.textContent = "Server nevrátil žádnou odpověď.";
@@ -66,7 +70,6 @@ form.addEventListener("submit", async (e) => {
     console.error(err);
     answerDiv.textContent = "Nepodařilo se spojit se serverem.";
   } finally {
-    form.querySelector("button").disabled = false;
-    textarea.value = "";
+    submitButton.disabled = false;
   }
 });
