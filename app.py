@@ -23,7 +23,7 @@ app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
 
 BASE_DIR = Path(__file__).resolve().parent
 API_KEY_FILE = BASE_DIR / "api.txt"
-DOCUMENTATION_PATH = BASE_DIR / "docs" / "podpora.md"
+DOCUMENTATION_PATH = BASE_DIR / "podpora.md"
 
 
 def load_gemini_api_key() -> str | None:
