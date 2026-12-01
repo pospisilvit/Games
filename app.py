@@ -18,16 +18,24 @@ app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
 
 
 # ------------------------------------------------------------
-# 1. Cesty, API klíč ze souboru api.txt a proměnné prostředí
+# 1. Cesty, API klíč a proměnné prostředí
 # ------------------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
 API_KEY_FILE = BASE_DIR / "api.txt"
-DOCUMENTATION_PATH = BASE_DIR / "podpora.md"
+CANDIDATE_DOCS = [
+    BASE_DIR / "docs" / "podpora.md",
+    BASE_DIR / "podpora.md",
+]
+DOCUMENTATION_PATH = next((p for p in CANDIDATE_DOCS if p.exists()), CANDIDATE_DOCS[0])
 
 
 def load_gemini_api_key() -> str | None:
-    """Načte Gemini API klíč ze souboru api.txt, případně z proměnné prostředí."""
+    """Načte Gemini API klíč nejdříve z proměnné prostředí, případně ze souboru api.txt."""
+    env_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if env_key:
+        return env_key.strip('"').strip("'")
+
     if API_KEY_FILE.exists():
         raw_text = API_KEY_FILE.read_text(encoding="utf-8").strip()
         if raw_text:
@@ -40,8 +48,7 @@ def load_gemini_api_key() -> str | None:
                     return cleaned.split("=", 1)[1].strip().strip('"').strip("'")
                 return cleaned.strip('"').strip("'")
 
-    env_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
-    return env_key or None
+    return None
 
 
 GEMINI_API_KEY = load_gemini_api_key()
@@ -98,6 +105,7 @@ def health():
         "gemini_key": bool(GEMINI_API_KEY),
         "api_txt_found": API_KEY_FILE.exists(),
         "gemini_model": GEMINI_MODEL,
+        "documentation_path": str(DOCUMENTATION_PATH.name),
         "documentation": bool(documentation)
     })
 
@@ -126,7 +134,7 @@ def chat():
 
     if not GEMINI_API_KEY or client is None:
         return jsonify({
-            "error": "Na serveru chybí Gemini API klíč (zkontrolujte soubor api.txt)."
+            "error": "Na serveru chybí Gemini API klíč (zkontrolujte proměnnou GEMINI_API_KEY nebo soubor api.txt)."
         }), 500
 
     if not GEMINI_MODEL:
